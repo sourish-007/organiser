@@ -5,6 +5,7 @@ import api from '../services/api';
 import {
   BookOpen,
   Award,
+  RotateCcw,
   Search,
   Menu,
   X,
@@ -17,6 +18,12 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
+
+const sectionTitles = {
+  organiser: 'Current Affairs Organiser',
+  essay: 'Essay Pointers',
+  revision: 'Revision Tracker',
+};
 
 const Layout = ({
   children,
@@ -206,6 +213,17 @@ const Layout = ({
               <Award className="h-5 w-5" />
               {!isSidebarCollapsed && <span>Essay Pointers</span>}
             </button>
+            <button
+              onClick={() => setActiveSection('revision')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded text-sm transition ${
+                activeSection === 'revision'
+                  ? 'bg-zinc-200/50 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-bold'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 hover:text-zinc-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              <RotateCcw className="h-5 w-5" />
+              {!isSidebarCollapsed && <span>Revision Tracker</span>}
+            </button>
           </div>
         </div>
 
@@ -384,6 +402,20 @@ const Layout = ({
                 <Award className="h-5 w-5" />
                 <span>Essay Pointers</span>
               </button>
+              <button
+                onClick={() => {
+                  setActiveSection('revision');
+                  setIsMobileOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded text-sm transition ${
+                  activeSection === 'revision'
+                    ? 'bg-zinc-200/50 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-bold'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                <RotateCcw className="h-5 w-5" />
+                <span>Revision Tracker</span>
+              </button>
             </div>
           </div>
 
@@ -419,7 +451,7 @@ const Layout = ({
           </button>
           <div className="flex-1 flex items-center justify-between min-w-0">
             <h2 className="text-base font-bold tracking-wide text-zinc-800 dark:text-zinc-100 truncate capitalize">
-              {activeSection === 'organiser' ? 'Current Affairs Organiser' : 'Essay Pointers'}
+              {sectionTitles[activeSection] || 'Current Affairs Organiser'}
             </h2>
           </div>
         </header>

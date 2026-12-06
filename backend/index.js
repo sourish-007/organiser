@@ -8,12 +8,16 @@ import monthRoutes from './src/routes/monthRoutes.js';
 import subjectRoutes from './src/routes/subjectRoutes.js';
 import topicRoutes from './src/routes/topicRoutes.js';
 import essayPointerRoutes from './src/routes/essayPointerRoutes.js';
+import revisionRoutes from './src/routes/revisionRoutes.js';
 import dbCheck from './src/middleware/dbCheckMiddleware.js';
+import { startRevisionReminder } from './src/jobs/revisionReminder.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-connectDB();
+connectDB().then(() => {
+  startRevisionReminder();
+});
 
 const allowedOrigins = [
   'http://localhost:5173',
@@ -41,6 +45,7 @@ app.use('/api/months', monthRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/topics', topicRoutes);
 app.use('/api/essay-pointers', essayPointerRoutes);
+app.use('/api/revisions', revisionRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = res.statusCode === 200 ? 500 : res.statusCode;

@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './layouts/Layout';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
+import RevisionTracker from './pages/RevisionTracker';
 
 function DashboardWrapper() {
   const [activeSection, setActiveSection] = useState('organiser');
@@ -27,11 +28,15 @@ function DashboardWrapper() {
         setActiveSection={setActiveSection}
         onNavigateToContent={handleNavigateToContent}
       >
-        <Dashboard
-          activeSection={activeSection}
-          navigationTrigger={navigationTrigger}
-          clearNavigationTrigger={handleClearNavigationTrigger}
-        />
+        {activeSection === 'revision' ? (
+          <RevisionTracker />
+        ) : (
+          <Dashboard
+            activeSection={activeSection}
+            navigationTrigger={navigationTrigger}
+            clearNavigationTrigger={handleClearNavigationTrigger}
+          />
+        )}
       </Layout>
     </ProtectedRoute>
   );
