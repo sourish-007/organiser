@@ -658,7 +658,7 @@ const Dashboard = ({ activeSection, navigationTrigger, clearNavigationTrigger })
                   </div>
 
                   {isExpanded && !isEditing && (
-                    <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/30 dark:bg-zinc-900/30 p-5 pl-12">
+                    <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/30 dark:bg-zinc-900/30 p-3 pl-4 sm:p-5 sm:pl-12">
                       <div className="max-w-3xl">
                         <PointersManager
                           title="Points / Quotes / Facts"
@@ -830,7 +830,7 @@ const Dashboard = ({ activeSection, navigationTrigger, clearNavigationTrigger })
                 </button>
 
                 {isMonthExpanded && (
-                  <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/30 dark:bg-zinc-900/30 p-4 space-y-4">
+                  <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/30 dark:bg-zinc-900/30 p-2 sm:p-4 space-y-4">
                     <div className="space-y-3">
                       {monthSubjects.map((sub) => {
                         const isSubjectExpanded = expandedSubjects.includes(sub._id);
@@ -907,7 +907,7 @@ const Dashboard = ({ activeSection, navigationTrigger, clearNavigationTrigger })
                             </div>
 
                             {isSubjectExpanded && (
-                              <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/20 dark:bg-zinc-900/20 p-3 pl-6 space-y-3">
+                              <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/20 dark:bg-zinc-900/20 p-2 pl-3 sm:p-3 sm:pl-6 space-y-3">
                                 <div className="space-y-2.5">
                                   {subjectTopics.length === 0 ? (
                                     <p className="text-xs text-zinc-500 dark:text-zinc-400 italic py-1 pl-2">
@@ -989,7 +989,7 @@ const Dashboard = ({ activeSection, navigationTrigger, clearNavigationTrigger })
                                           </div>
 
                                           {isTopicExpanded && (
-                                            <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/30 dark:bg-zinc-900/30 p-4 space-y-4">
+                                            <div className="border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50/30 dark:bg-zinc-900/30 p-2 sm:p-4 space-y-4">
                                               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                                                 <div className="space-y-4">
                                                   <PointersManager

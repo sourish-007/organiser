@@ -424,7 +424,7 @@ const Layout = ({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto bg-white dark:bg-zinc-900 p-4 md:p-8">
+        <main className="flex-1 overflow-y-auto bg-white dark:bg-zinc-900 p-2 sm:p-4 md:p-8">
           <div className="mx-auto max-w-4xl">{children}</div>
         </main>
       </div>
