@@ -10,6 +10,7 @@ import {
   Trash2,
   Check,
   X,
+  ArrowUpDown,
 } from 'lucide-react';
 
 const getTodayDateString = () => {
@@ -46,12 +47,14 @@ const formatTime = (dateValue) => {
   });
 };
 
-const sortByDateDesc = (items) =>
-  [...items].sort((a, b) => {
-    const dateDiff = new Date(b.entryDate) - new Date(a.entryDate);
-    if (dateDiff !== 0) return dateDiff;
-    return new Date(b.createdAt) - new Date(a.createdAt);
+const sortByDate = (items, sortOrder = 'desc') => {
+  const dir = sortOrder === 'asc' ? 1 : -1;
+  return [...items].sort((a, b) => {
+    const dateDiff = new Date(a.entryDate) - new Date(b.entryDate);
+    if (dateDiff !== 0) return dateDiff * dir;
+    return (new Date(a.createdAt) - new Date(b.createdAt)) * dir;
   });
+};
 
 const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
   const { showToast } = useContext(ToastContext);
@@ -60,15 +63,14 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const [entryDate, setEntryDate] = useState(getTodayDateString);
   const [notes, setNotes] = useState('');
   const [shortcomings, setShortcomings] = useState('');
 
   const [searchText, setSearchText] = useState('');
   const [searchDate, setSearchDate] = useState('');
+  const [sortOrder, setSortOrder] = useState('desc');
 
   const [editingId, setEditingId] = useState(null);
-  const [editingDate, setEditingDate] = useState('');
   const [editingNotes, setEditingNotes] = useState('');
   const [editingShortcomings, setEditingShortcomings] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
@@ -79,8 +81,8 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
       const params = new URLSearchParams();
       if (searchText.trim()) params.set('q', searchText.trim());
       if (searchDate) params.set('date', searchDate);
-      const queryStr = params.toString();
-      const url = queryStr ? `/daily-notes?${queryStr}` : '/daily-notes';
+      params.set('sort', sortOrder);
+      const url = `/daily-notes?${params.toString()}`;
 
       api
         .get(url)
@@ -101,7 +103,7 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
       active = false;
       clearTimeout(timer);
     };
-  }, [searchText, searchDate, showToast]);
+  }, [searchText, searchDate, sortOrder, showToast]);
 
   useEffect(() => {
     const dailyNoteId = navigationTrigger?.dailyNoteId;
@@ -137,7 +139,6 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
     setSubmitting(true);
     try {
       const { data } = await api.post('/daily-notes', {
-        entryDate,
         notes: cleanNotes,
         shortcomings: cleanShortcomings,
       });
@@ -150,12 +151,11 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
         data.shortcomings.toLowerCase().includes(qLower);
 
       if (matchesDate && matchesText) {
-        setEntries((prev) => sortByDateDesc([data, ...prev]));
+        setEntries((prev) => sortByDate([data, ...prev], sortOrder));
       }
 
       setNotes('');
       setShortcomings('');
-      setEntryDate(getTodayDateString());
       showToast('Daily entry saved');
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to save entry', 'error');
@@ -166,7 +166,6 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
 
   const handleStartEdit = (entry) => {
     setEditingId(entry._id);
-    setEditingDate(toDateInputValue(entry.entryDate));
     setEditingNotes(entry.notes || '');
     setEditingShortcomings(entry.shortcomings || '');
   };
@@ -180,12 +179,11 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
     setSavingEdit(true);
     try {
       const { data } = await api.put(`/daily-notes/${id}`, {
-        entryDate: editingDate,
         notes: editingNotes,
         shortcomings: editingShortcomings,
       });
       setEntries((prev) =>
-        sortByDateDesc(prev.map((item) => (item._id === id ? data : item)))
+        sortByDate(prev.map((item) => (item._id === id ? data : item)), sortOrder)
       );
       setEditingId(null);
       showToast('Entry updated');
@@ -224,21 +222,13 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
         onSubmit={handleCreateEntry}
         className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-800 p-4 sm:p-5 space-y-4 shadow-sm"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1 sm:w-52">
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Date Stamp
-            </label>
-            <input
-              type="date"
-              required
-              value={entryDate}
-              onChange={(e) => setEntryDate(e.target.value)}
-              className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-500 dark:focus:border-zinc-600"
-            />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-zinc-100 dark:bg-zinc-700/70 px-3 py-1 text-xs font-semibold text-zinc-700 dark:text-zinc-200 w-fit">
+            <Calendar className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+            <span>Date: {formatFullDate(new Date())}</span>
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            No character limit — write as much detail as you need.
+            Auto-stamped with today&apos;s date · No character limit.
           </p>
         </div>
 
@@ -319,6 +309,18 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
             className="bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-500 dark:focus:border-zinc-600"
             title="Filter by date"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+            }}
+            className="inline-flex items-center gap-1.5 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 px-3 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition whitespace-nowrap"
+            title="Toggle date sort order"
+          >
+            <ArrowUpDown className="h-3.5 w-3.5" />
+            <span>{sortOrder === 'desc' ? 'Newest first' : 'Oldest first'}</span>
+          </button>
           {hasFilters && (
             <button
               type="button"
@@ -366,16 +368,9 @@ const DailyNotes = ({ navigationTrigger, clearNavigationTrigger }) => {
               >
                 {isEditing ? (
                   <div className="space-y-4">
-                    <div className="space-y-1 sm:w-52">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                        Date Stamp
-                      </label>
-                      <input
-                        type="date"
-                        value={editingDate}
-                        onChange={(e) => setEditingDate(e.target.value)}
-                        className="w-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none"
-                      />
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-zinc-700 px-3 py-1 text-xs font-bold text-zinc-800 dark:text-zinc-100">
+                      <Calendar className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
+                      {formatFullDate(entry.entryDate)}
                     </div>
                     <div className="space-y-1">
                       <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">

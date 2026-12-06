@@ -51,7 +51,8 @@ const getDailyNotes = async (req, res) => {
       query.$or = [{ notes: regex }, { shortcomings: regex }];
     }
 
-    const entries = await DailyNote.find(query).sort({ entryDate: -1, createdAt: -1 });
+    const sortDir = req.query.sort === 'asc' ? 1 : -1;
+    const entries = await DailyNote.find(query).sort({ entryDate: sortDir, createdAt: sortDir });
     res.json(entries);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -59,7 +60,7 @@ const getDailyNotes = async (req, res) => {
 };
 
 const createDailyNote = async (req, res) => {
-  const { entryDate, notes, shortcomings } = req.body || {};
+  const { notes, shortcomings } = req.body || {};
 
   const cleanNotes = typeof notes === 'string' ? notes.trim() : '';
   const cleanShortcomings = typeof shortcomings === 'string' ? shortcomings.trim() : '';
@@ -68,13 +69,7 @@ const createDailyNote = async (req, res) => {
     return res.status(400).json({ message: 'Please enter daily notes or shortcomings' });
   }
 
-  const normalizedDate = entryDate
-    ? normalizeToLocalMidnight(entryDate)
-    : normalizeToLocalMidnight(new Date());
-
-  if (!normalizedDate) {
-    return res.status(400).json({ message: 'Invalid entryDate' });
-  }
+  const normalizedDate = normalizeToLocalMidnight(new Date());
 
   try {
     const created = await DailyNote.create({
@@ -90,7 +85,7 @@ const createDailyNote = async (req, res) => {
 };
 
 const updateDailyNote = async (req, res) => {
-  const { entryDate, notes, shortcomings } = req.body || {};
+  const { notes, shortcomings } = req.body || {};
 
   try {
     const entry = await DailyNote.findOne({ _id: req.params.id, userId: req.user._id });
@@ -104,14 +99,6 @@ const updateDailyNote = async (req, res) => {
 
     if (!nextNotes && !nextShortcomings) {
       return res.status(400).json({ message: 'Daily notes and shortcomings cannot both be empty' });
-    }
-
-    if (entryDate !== undefined) {
-      const normalizedDate = normalizeToLocalMidnight(entryDate);
-      if (!normalizedDate) {
-        return res.status(400).json({ message: 'Invalid entryDate' });
-      }
-      entry.entryDate = normalizedDate;
     }
 
     entry.notes = nextNotes;
