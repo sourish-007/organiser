@@ -6,6 +6,7 @@ import {
   BookOpen,
   Award,
   RotateCcw,
+  NotebookPen,
   Search,
   Menu,
   X,
@@ -23,6 +24,7 @@ const sectionTitles = {
   organiser: 'Current Affairs Organiser',
   essay: 'Essay Pointers',
   revision: 'Revision Tracker',
+  'daily-notes': 'Daily Notes & Shortcomings',
 };
 
 const Layout = ({
@@ -69,6 +71,8 @@ const Layout = ({
 
     if (result.matchField === 'essay' || result.type === 'essay') {
       setActiveSection('essay');
+    } else if (result.type === 'daily-note') {
+      setActiveSection('daily-notes');
     } else {
       setActiveSection('organiser');
     }
@@ -223,6 +227,17 @@ const Layout = ({
             >
               <RotateCcw className="h-5 w-5" />
               {!isSidebarCollapsed && <span>Revision Tracker</span>}
+            </button>
+            <button
+              onClick={() => setActiveSection('daily-notes')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded text-sm transition ${
+                activeSection === 'daily-notes'
+                  ? 'bg-zinc-200/50 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-bold'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 hover:text-zinc-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              <NotebookPen className="h-5 w-5" />
+              {!isSidebarCollapsed && <span>Daily Notes</span>}
             </button>
           </div>
         </div>
@@ -415,6 +430,20 @@ const Layout = ({
               >
                 <RotateCcw className="h-5 w-5" />
                 <span>Revision Tracker</span>
+              </button>
+              <button
+                onClick={() => {
+                  setActiveSection('daily-notes');
+                  setIsMobileOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded text-sm transition ${
+                  activeSection === 'daily-notes'
+                    ? 'bg-zinc-200/50 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-bold'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700/60 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                <NotebookPen className="h-5 w-5" />
+                <span>Daily Notes</span>
               </button>
             </div>
           </div>

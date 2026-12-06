@@ -9,6 +9,7 @@ import subjectRoutes from './src/routes/subjectRoutes.js';
 import topicRoutes from './src/routes/topicRoutes.js';
 import essayPointerRoutes from './src/routes/essayPointerRoutes.js';
 import revisionRoutes from './src/routes/revisionRoutes.js';
+import dailyNoteRoutes from './src/routes/dailyNoteRoutes.js';
 import dbCheck from './src/middleware/dbCheckMiddleware.js';
 import { startRevisionReminder } from './src/jobs/revisionReminder.js';
 
@@ -46,6 +47,7 @@ app.use('/api/subjects', subjectRoutes);
 app.use('/api/topics', topicRoutes);
 app.use('/api/essay-pointers', essayPointerRoutes);
 app.use('/api/revisions', revisionRoutes);
+app.use('/api/daily-notes', dailyNoteRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = res.statusCode === 200 ? 500 : res.statusCode;

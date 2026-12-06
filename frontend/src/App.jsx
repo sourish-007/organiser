@@ -8,6 +8,7 @@ import Layout from './layouts/Layout';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import RevisionTracker from './pages/RevisionTracker';
+import DailyNotes from './pages/DailyNotes';
 
 function DashboardWrapper() {
   const [activeSection, setActiveSection] = useState('organiser');
@@ -30,6 +31,11 @@ function DashboardWrapper() {
       >
         {activeSection === 'revision' ? (
           <RevisionTracker />
+        ) : activeSection === 'daily-notes' ? (
+          <DailyNotes
+            navigationTrigger={navigationTrigger}
+            clearNavigationTrigger={handleClearNavigationTrigger}
+          />
         ) : (
           <Dashboard
             activeSection={activeSection}

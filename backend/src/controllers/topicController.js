@@ -3,6 +3,8 @@ import Subject from '../models/Subject.js';
 import Month from '../models/Month.js';
 import Year from '../models/Year.js';
 import EssayPointer from '../models/EssayPointer.js';
+import DailyNote from '../models/DailyNote.js';
+import { normalizeToLocalMidnight } from '../models/RevisionLog.js';
 
 const getTopics = async (req, res) => {
   const { subjectId } = req.query;
@@ -316,6 +318,88 @@ const searchContent = async (req, res) => {
             hierarchy,
           });
         }
+      }
+    }
+
+    const escapedRegex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const isExactDateQuery = /^\d{4}-\d{2}-\d{2}$/.test(q.trim());
+    const dailyNoteFilter = { userId: req.user._id };
+
+    if (isExactDateQuery) {
+      const dayStart = normalizeToLocalMidnight(q.trim());
+      const dayEnd = new Date(
+        dayStart.getFullYear(),
+        dayStart.getMonth(),
+        dayStart.getDate(),
+        23,
+        59,
+        59,
+        999
+      );
+      dailyNoteFilter.$or = [
+        { entryDate: { $gte: dayStart, $lte: dayEnd } },
+        { notes: escapedRegex },
+        { shortcomings: escapedRegex },
+      ];
+    } else {
+      dailyNoteFilter.$or = [{ notes: escapedRegex }, { shortcomings: escapedRegex }];
+    }
+
+    const matchedDailyNotes = await DailyNote.find(dailyNoteFilter).sort({
+      entryDate: -1,
+      createdAt: -1,
+    });
+
+    for (const dn of matchedDailyNotes) {
+      const dateLabel = new Date(dn.entryDate).toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+      const hierarchy = { dailyNoteId: dn._id };
+
+      if (dn.notes && escapedRegex.test(dn.notes)) {
+        const idx = dn.notes.toLowerCase().indexOf(q.trim().toLowerCase());
+        const start = Math.max(0, idx - 30);
+        const end = Math.min(dn.notes.length, idx + q.trim().length + 30);
+        results.push({
+          id: dn._id,
+          type: 'daily-note',
+          title: dateLabel,
+          matchField: 'notes',
+          snippet: `Notes: "...${dn.notes.slice(start, end)}..."`,
+          hierarchy,
+        });
+      }
+
+      if (dn.shortcomings && escapedRegex.test(dn.shortcomings)) {
+        const idx = dn.shortcomings.toLowerCase().indexOf(q.trim().toLowerCase());
+        const start = Math.max(0, idx - 30);
+        const end = Math.min(dn.shortcomings.length, idx + q.trim().length + 30);
+        results.push({
+          id: dn._id,
+          type: 'daily-note',
+          title: dateLabel,
+          matchField: 'shortcomings',
+          snippet: `Shortcomings: "...${dn.shortcomings.slice(start, end)}..."`,
+          hierarchy,
+        });
+      }
+
+      if (
+        isExactDateQuery &&
+        !(dn.notes && escapedRegex.test(dn.notes)) &&
+        !(dn.shortcomings && escapedRegex.test(dn.shortcomings))
+      ) {
+        const previewSource = dn.notes || dn.shortcomings || '';
+        results.push({
+          id: dn._id,
+          type: 'daily-note',
+          title: dateLabel,
+          matchField: 'date',
+          snippet: previewSource.slice(0, 80),
+          hierarchy,
+        });
       }
     }
 
