@@ -11,14 +11,11 @@ import essayPointerRoutes from './src/routes/essayPointerRoutes.js';
 import revisionRoutes from './src/routes/revisionRoutes.js';
 import dailyNoteRoutes from './src/routes/dailyNoteRoutes.js';
 import dbCheck from './src/middleware/dbCheckMiddleware.js';
-import { startRevisionReminder } from './src/jobs/revisionReminder.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
-  startRevisionReminder();
-});
+connectDB();
 
 const allowedOrigins = [
   'http://localhost:5173',

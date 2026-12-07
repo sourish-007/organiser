@@ -22,3 +22,21 @@ A premium minimal workspace designed for organizing current affairs and essay po
 ### 4. Global Instant Search & Navigation
 *   **Universal Search Index**: Search across Subjects, Topic titles, Prelims pointers, Mains pointers, Essay pointers, and Notes.
 *   **One-Click Navigation**: Instantly traverse directly to any matched search result, auto-selecting the year and expanding the relevant hierarchy node.
+
+## Deployment on Render
+
+In-process `node-cron` scheduling inside the web service was removed because Render free web services sleep when idle and stop in-memory timers. Instead, the backend API runs as a Web Service and the revision reminder email job runs as a separate Render Cron Job.
+
+### Web Service
+*   **Root Directory**: `backend`
+*   **Build Command**: `npm install`
+*   **Start Command**: `npm start`
+*   **Note**: The web service no longer schedules or runs any in-process cron jobs.
+
+### Cron Job (Revision Reminder)
+*   **Repository**: Same repository
+*   **Root Directory**: `backend`
+*   **Build Command**: `npm install`
+*   **Start Command**: `npm run reminder`
+*   **Schedule**: `0 0 * * *` (Render Cron Jobs run in UTC)
+*   **Environment Variables**: Copy all `REVISION_EMAIL_*` variables (`REVISION_EMAIL_HOST`, `REVISION_EMAIL_PORT`, `REVISION_EMAIL_SECURE`, `REVISION_EMAIL_USER`, `REVISION_EMAIL_PASS`, `REVISION_EMAIL_TO`) along with `MONGODB_URI` and `JWT_SECRET` into the Cron Job's environment.
