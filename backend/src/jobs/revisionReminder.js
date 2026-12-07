@@ -197,7 +197,9 @@ export const startRevisionReminder = () => {
     return null;
   }
 
-  return cron.schedule('0 0 * * *', () => {
+  return cron.schedule('30 23 * * *', () => {
     runRevisionReminder();
+  }, {
+    timezone: 'Asia/Kolkata',
   });
 };
