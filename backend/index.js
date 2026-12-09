@@ -10,7 +10,9 @@ import topicRoutes from './src/routes/topicRoutes.js';
 import essayPointerRoutes from './src/routes/essayPointerRoutes.js';
 import revisionRoutes from './src/routes/revisionRoutes.js';
 import dailyNoteRoutes from './src/routes/dailyNoteRoutes.js';
+import cronRoutes from './src/routes/cronRoutes.js';
 import dbCheck from './src/middleware/dbCheckMiddleware.js';
+import transporter from './src/config/mailer.js';
 import { startRevisionReminder } from './src/jobs/revisionReminder.js';
 
 const app = express();
@@ -18,6 +20,17 @@ const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
   startRevisionReminder();
+
+  if (transporter) {
+    transporter
+      .verify()
+      .then(() => {
+        console.info('[RevisionMailer] SMTP transporter verified and ready.');
+      })
+      .catch((err) => {
+        console.error(`[RevisionMailer] SMTP verification failed: ${err.message}`);
+      });
+  }
 });
 
 const allowedOrigins = [
@@ -48,6 +61,7 @@ app.use('/api/topics', topicRoutes);
 app.use('/api/essay-pointers', essayPointerRoutes);
 app.use('/api/revisions', revisionRoutes);
 app.use('/api/daily-notes', dailyNoteRoutes);
+app.use('/api/cron', cronRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
@@ -61,5 +75,6 @@ app.get('/api/health', (req, res) => res.status(200).json({ ok: true }));
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log('[RevisionReminder] Cron scheduled for 05:00 IST daily (23:30 UTC)');
+  console.log(`[Server] Timezone TZ=${process.env.TZ || '(unset)'} | Local time: ${new Date().toString()}`);
+  console.log('[RevisionReminder] Cron scheduled for 05:00 IST daily (Asia/Kolkata)');
 });

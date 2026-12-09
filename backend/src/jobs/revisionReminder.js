@@ -70,22 +70,22 @@ const buildEmailContent = (rows, todayLabel) => {
   };
 };
 
-export const runRevisionReminder = async () => {
+export const runRevisionReminder = async ({ force = false } = {}) => {
   if (!transporter) {
     console.warn('[RevisionReminder] Skipping run: mailer transporter is not configured.');
-    return;
+    return { sent: 0, items: 0, skipped: true, reason: 'mailer-not-configured' };
   }
 
   if (mongoose.connection.readyState !== 1) {
     console.warn('[RevisionReminder] Skipping run: MongoDB is not connected.');
-    return;
+    return { sent: 0, items: 0, skipped: true, reason: 'db-not-connected' };
   }
 
   const fromAddress = (process.env.REVISION_EMAIL_USER || '').trim();
   const toAddress = (process.env.REVISION_EMAIL_TO || fromAddress).trim();
   if (!fromAddress || !toAddress) {
     console.warn('[RevisionReminder] Skipping run: missing REVISION_EMAIL_USER or REVISION_EMAIL_TO.');
-    return;
+    return { sent: 0, items: 0, skipped: true, reason: 'missing-addresses' };
   }
 
   try {
@@ -100,6 +100,10 @@ export const runRevisionReminder = async () => {
       999
     );
 
+    console.info(
+      `[RevisionReminder] Querying due revisions for window ${startOfToday.toISOString()} .. ${endOfToday.toISOString()} (force=${force}).`
+    );
+
     const candidateLogs = await RevisionLog.find({
       revisions: {
         $elemMatch: {
@@ -109,6 +113,11 @@ export const runRevisionReminder = async () => {
       },
     });
 
+    if (candidateLogs.length === 0) {
+      console.info('[RevisionReminder] No candidate revision logs due today.');
+      return { sent: 0, items: 0, skipped: true, reason: 'nothing-due' };
+    }
+
     const userGroups = new Map();
 
     for (const log of candidateLogs) {
@@ -117,7 +126,7 @@ export const runRevisionReminder = async () => {
           !rev.completed &&
           rev.dueDate >= startOfToday &&
           rev.dueDate <= endOfToday &&
-          !log.emailSentFor.includes(rev.slot)
+          (force || !log.emailSentFor.includes(rev.slot))
       );
 
       if (dueRevisions.length === 0) continue;
@@ -129,7 +138,17 @@ export const runRevisionReminder = async () => {
       userGroups.get(userKey).push({ log, dueRevisions });
     }
 
+    if (userGroups.size === 0) {
+      console.info(
+        `[RevisionReminder] Found ${candidateLogs.length} candidate log(s), but all due slots were already emailed.`
+      );
+      return { sent: 0, items: 0, skipped: true, reason: 'nothing-due' };
+    }
+
     const todayLabel = formatDisplayDate(startOfToday);
+    let sentCount = 0;
+    let totalItems = 0;
+    let hasSmtpError = false;
 
     for (const [userKey, entries] of userGroups.entries()) {
       const rows = [];
@@ -175,17 +194,37 @@ export const runRevisionReminder = async () => {
           )
         );
 
+        sentCount += 1;
+        totalItems += rows.length;
         console.info(
           `[RevisionReminder] Sent reminder email for user ${userKey} (${rows.length} item(s)).`
         );
       } catch (mailError) {
+        hasSmtpError = true;
         console.error(
           `[RevisionReminder] Failed to send reminder email for user ${userKey}: ${mailError.message}`
         );
       }
     }
+
+    if (hasSmtpError && sentCount === 0) {
+      return { sent: 0, items: 0, skipped: true, reason: 'smtp-error' };
+    }
+
+    if (sentCount === 0) {
+      console.info('[RevisionReminder] Nothing due to send after filtering.');
+      return { sent: 0, items: 0, skipped: true, reason: 'nothing-due' };
+    }
+
+    return {
+      sent: sentCount,
+      items: totalItems,
+      skipped: false,
+      reason: hasSmtpError ? 'smtp-error' : null,
+    };
   } catch (error) {
     console.error(`[RevisionReminder] Job execution error: ${error.message}`);
+    return { sent: 0, items: 0, skipped: true, reason: 'smtp-error' };
   }
 };
 
@@ -197,9 +236,13 @@ export const startRevisionReminder = () => {
     return null;
   }
 
-  return cron.schedule('30 23 * * *', () => {
-    runRevisionReminder();
-  }, {
-    timezone: 'Asia/Kolkata',
-  });
+  return cron.schedule(
+    '0 5 * * *',
+    () => {
+      runRevisionReminder();
+    },
+    {
+      timezone: 'Asia/Kolkata',
+    }
+  );
 };
