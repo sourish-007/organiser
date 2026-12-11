@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import mongoose from 'mongoose';
-import transporter from '../config/mailer.js';
+import transporter, { getRecipientAddress, getSenderAddress } from '../config/mailer.js';
+import { APP_TIMEZONE } from '../config/timezone.js';
 import RevisionLog, { normalizeToLocalMidnight } from '../models/RevisionLog.js';
 
 const escapeHtml = (value) =>
@@ -81,10 +82,10 @@ export const runRevisionReminder = async ({ force = false } = {}) => {
     return { sent: 0, items: 0, skipped: true, reason: 'db-not-connected' };
   }
 
-  const fromAddress = (process.env.REVISION_EMAIL_USER || '').trim();
-  const toAddress = (process.env.REVISION_EMAIL_TO || fromAddress).trim();
+  const fromAddress = getSenderAddress();
+  const toAddress = getRecipientAddress();
   if (!fromAddress || !toAddress) {
-    console.warn('[RevisionReminder] Skipping run: missing REVISION_EMAIL_USER or REVISION_EMAIL_TO.');
+    console.warn('[RevisionReminder] Skipping run: missing sender (REVISION_EMAIL_USER) or recipient (REVISION_EMAIL_TO).');
     return { sent: 0, items: 0, skipped: true, reason: 'missing-addresses' };
   }
 
@@ -149,6 +150,7 @@ export const runRevisionReminder = async ({ force = false } = {}) => {
     let sentCount = 0;
     let totalItems = 0;
     let hasSmtpError = false;
+    let lastMailError = null;
 
     for (const [userKey, entries] of userGroups.entries()) {
       const rows = [];
@@ -201,6 +203,7 @@ export const runRevisionReminder = async ({ force = false } = {}) => {
         );
       } catch (mailError) {
         hasSmtpError = true;
+        lastMailError = mailError.message;
         console.error(
           `[RevisionReminder] Failed to send reminder email for user ${userKey}: ${mailError.message}`
         );
@@ -208,7 +211,7 @@ export const runRevisionReminder = async ({ force = false } = {}) => {
     }
 
     if (hasSmtpError && sentCount === 0) {
-      return { sent: 0, items: 0, skipped: true, reason: 'smtp-error' };
+      return { sent: 0, items: 0, skipped: true, reason: 'smtp-error', error: lastMailError };
     }
 
     if (sentCount === 0) {
@@ -221,10 +224,11 @@ export const runRevisionReminder = async ({ force = false } = {}) => {
       items: totalItems,
       skipped: false,
       reason: hasSmtpError ? 'smtp-error' : null,
+      error: lastMailError,
     };
   } catch (error) {
     console.error(`[RevisionReminder] Job execution error: ${error.message}`);
-    return { sent: 0, items: 0, skipped: true, reason: 'smtp-error' };
+    return { sent: 0, items: 0, skipped: true, reason: 'job-error', error: error.message };
   }
 };
 
@@ -236,13 +240,16 @@ export const startRevisionReminder = () => {
     return null;
   }
 
-  return cron.schedule(
+  const task = cron.schedule(
     '0 5 * * *',
     () => {
       runRevisionReminder();
     },
     {
-      timezone: 'Asia/Kolkata',
+      timezone: APP_TIMEZONE,
     }
   );
+
+  console.info(`[RevisionReminder] Cron scheduled for 05:00 daily (${APP_TIMEZONE}).`);
+  return task;
 };

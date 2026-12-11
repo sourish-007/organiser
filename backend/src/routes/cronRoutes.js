@@ -13,6 +13,14 @@ const isSecretValid = (provided, expected) => {
   return crypto.timingSafeEqual(providedBuf, expectedBuf);
 };
 
+const FAILURE_STATUS_BY_REASON = {
+  'mailer-not-configured': 500,
+  'missing-addresses': 500,
+  'job-error': 500,
+  'db-not-connected': 503,
+  'smtp-error': 502,
+};
+
 router.post('/revision-reminder', async (req, res) => {
   try {
     const expectedSecret = process.env.CRON_SECRET;
@@ -28,12 +36,17 @@ router.post('/revision-reminder', async (req, res) => {
     const force = req.query.force === 'true';
     const result = await runRevisionReminder({ force });
 
-    return res.status(200).json({
-      ok: true,
+    // Surface failures via the HTTP status so the external scheduler can flag/retry them.
+    const failureStatus = FAILURE_STATUS_BY_REASON[result.reason];
+    const failed = failureStatus !== undefined && result.sent === 0;
+
+    return res.status(failed ? failureStatus : 200).json({
+      ok: !failed,
       sent: result.sent,
       items: result.items,
       skipped: result.skipped,
       reason: result.reason,
+      error: result.error || null,
     });
   } catch (error) {
     return res.status(500).json({ message: error.message });

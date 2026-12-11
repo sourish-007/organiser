@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './src/config/timezone.js';
 import express from 'express';
 import cors from 'cors';
 import connectDB from './src/config/db.js';
@@ -29,6 +30,11 @@ connectDB().then(() => {
       })
       .catch((err) => {
         console.error(`[RevisionMailer] SMTP verification failed: ${err.message}`);
+        if (['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'ECONNREFUSED'].includes(err.code)) {
+          console.error(
+            '[RevisionMailer] Could not reach the SMTP server. If this runs on Render\'s free tier, outbound ports 25/465/587 are blocked: set RESEND_API_KEY to send over HTTPS, or use a paid instance.'
+          );
+        }
       });
   }
 });
@@ -75,6 +81,5 @@ app.get('/api/health', (req, res) => res.status(200).json({ ok: true }));
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log(`[Server] Timezone TZ=${process.env.TZ || '(unset)'} | Local time: ${new Date().toString()}`);
-  console.log('[RevisionReminder] Cron scheduled for 05:00 IST daily (Asia/Kolkata)');
+  console.log(`[Server] Timezone TZ=${process.env.TZ} | Local time: ${new Date().toString()}`);
 });
